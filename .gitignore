@@ -136,3 +136,6 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+TPSGema kan/Library/
+TPSGema kan/Temp/
+TPSGema kan/UserSettings/
