@@ -1,159 +1,299 @@
 using UnityEngine;
+
 // UnityのInputSystemを使用する
+
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// 画面中央に向かって射撃し、的にダメージを与えるスクリプト
+
+/// 画面中央に向かって射撃し、的や敵にダメージを与えるスクリプト
+
 /// </summary>
+
 public class PlayerShooter : MonoBehaviour
+
 {
+
     [Header("射撃 -- 届く距離")]
+
     [SerializeField] float shootRange = 50f;
+
     [Header("射撃 -- 1発のダメージ")]
+
     [SerializeField] int damage = 1;
+
     [Header("射撃 -- 連射間隔（秒）")]
+
     [SerializeField] float fireInterval = 0.2f;
+
     [Header("射撃 -- 照準方向へ向く速さ（度/秒）")]
+
     [SerializeField] float aimTurnSpeed = 720f;
+
     [Header("カメラ（未設定なら Main Camera）")]
+
     [SerializeField] Camera mainCamera;
+
     [Header("アニメーター（子オブジェクトから自動取得も可）")]
+
     [SerializeField] Animator animator;
+
     [Header("エフェクト -- 当たった所に出す（Project のプレハブ）")]
+
     [SerializeField] GameObject hitEffectPrefab;
+
     [Header("エフェクト -- 消えるまでの時間（秒）")]
+
     [SerializeField] float hitEffectLifeTime = 1f;
 
     InputAction attackAction; // 射撃入力
+
     float nextFireTime; // 次に撃てる時刻
+
     float aimRemainTime; // 撃ったあと、しばらく照準方向を向き続ける残り時間
 
     /// <summary>
+
     /// オブジェクトが読み込まれたとき、呼ばれる
+
     /// </summary>
+
     void Awake()
+
     {
+
         attackAction = InputSystem.actions.FindAction("Player/Attack");
+
         if (mainCamera == null)
+
         {
+
             mainCamera = Camera.main;
+
         }
+
         if (animator == null)
+
         {
+
             animator = GetComponentInChildren<Animator>();
+
         }
+
     }
 
     /// <summary>
+
     /// オブジェクトやスクリプトが有効になったとき、呼ばれる
+
     /// </summary>
+
     void OnEnable()
+
     {
+
         if (attackAction != null)
+
         {
+
             attackAction.Enable();
+
         }
+
     }
 
     /// <summary>
+
     /// オブジェクトやスクリプトが無効・消えるときに呼ばれる
+
     /// </summary>
+
     void OnDisable()
+
     {
+
         if (attackAction != null)
+
         {
+
             attackAction.Disable();
+
         }
+
     }
 
     /// <summary>
+
     /// 毎フレーム呼ばれる
+
     /// </summary>
+
     void Update()
+
     {
+
         // 撃った直後は、カメラの前方向へぐるっと滑らかに回転させる
+
         if (aimRemainTime > 0f)
+
         {
+
             aimRemainTime -= Time.deltaTime;
+
             RotateTowardCamera();
+
         }
 
         if (attackAction == null || !attackAction.IsPressed())
+
         {
+
             return;
+
         }
+
         // 射撃ボタンを押している間は照準方向へ向き続ける
+
         aimRemainTime = 0.35f;
 
         // 連射間隔が経っていなければ撃たない
+
         if (Time.time < nextFireTime)
+
         {
+
             return;
+
         }
 
         nextFireTime = Time.time + fireInterval;
+
         Shoot();
+
     }
 
     /// <summary>
+
     /// キャラクターをカメラの前方向（水平）へ滑らかに回転させる
+
     /// </summary>
+
     void RotateTowardCamera()
+
     {
+
         Vector3 lookDir = mainCamera.transform.forward;
+
         lookDir.y = 0f;
+
         if (lookDir.sqrMagnitude <= 0.001f)
+
         {
+
             return;
+
         }
+
         Quaternion targetRot = Quaternion.LookRotation(lookDir, Vector3.up);
+
         // RotateTowards は1秒あたり aimTurnSpeed 度の速さでぐるっと回す
+
         transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, aimTurnSpeed * Time.deltaTime);
+
     }
 
     /// <summary>
+
     /// 射撃アニメを再生し、Ray で当たり判定を行う
+
     /// </summary>
+
     void Shoot()
+
     {
+
         // 射撃アニメーションを再生
+
         if (animator != null)
+
         {
+
             animator.SetTrigger("Shoot");
+
         }
 
         // Viewport の (0.5, 0.5) は画面のど真ん中
+
         Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+
         if (Physics.Raycast(ray, out RaycastHit hit, shootRange))
+
         {
+
             // 当たった所にエフェクトを出す
+
             SpawnHitEffect(hit);
 
+            // 的に当たったらダメージ
+
             Target target = hit.collider.GetComponentInParent<Target>();
+
             if (target != null)
+
             {
+
                 target.TakeDamage(damage);
+
             }
+
+            // 敵に当たったらダメージ
+
+            EnemyAI enemy = hit.collider.GetComponentInParent<EnemyAI>();
+
+            if (enemy != null)
+
+            {
+
+                enemy.TakeDamage(damage);
+
+            }
+
         }
+
     }
 
     /// <summary>
+
     /// 当たった位置に、当たった面の向きでエフェクトを出す
+
     /// </summary>
+
     void SpawnHitEffect(RaycastHit hit)
+
     {
+
         if (hitEffectPrefab == null)
+
         {
+
             return;
+
         }
 
         // 当たった面の向き（法線）にエフェクトを向ける
-        Quaternion rotation = Quaternion.LookRotation(hit.normal);
-        // 面にめり込まないよう、少しだけ手前に出す
-        Vector3 position = hit.point + hit.normal * 0.02f;
-        GameObject effect = Instantiate(hitEffectPrefab, position, rotation);
-        // 一定時間後にエフェクトを削除する
-        Destroy(effect, hitEffectLifeTime);
-    }
-}
 
+        Quaternion rotation = Quaternion.LookRotation(hit.normal);
+
+        // 面にめり込まないよう、少しだけ手前に出す
+
+        Vector3 position = hit.point + hit.normal * 0.02f;
+
+        GameObject effect = Instantiate(hitEffectPrefab, position, rotation);
+
+        // 一定時間後にエフェクトを削除する
+
+        Destroy(effect, hitEffectLifeTime);
+
+    }
+
+}
