@@ -68,6 +68,16 @@ public class EnemyAI : MonoBehaviour
 
     [SerializeField] float hitEffectLifeTime = 1f;
 
+    [Header("サウンド -- 発射音")]
+
+    [SerializeField] AudioClip shootSound;
+
+    [Header("サウンド -- 発射音の音量（0〜1）")]
+
+    [SerializeField][Range(0f, 1f)] float shootVolume = 0.8f;
+
+    AudioSource audioSource; // 効果音を鳴らす
+
     NavMeshAgent agent;
 
     int currentHp;
@@ -103,6 +113,26 @@ public class EnemyAI : MonoBehaviour
             animator = GetComponentInChildren<Animator>();
 
         }
+
+        // 効果音用の AudioSource（無ければ自動で追加）。距離で音が小さくなる3D設定
+
+        audioSource = GetComponent<AudioSource>();
+
+        if (audioSource == null)
+
+        {
+
+            audioSource = gameObject.AddComponent<AudioSource>();
+
+        }
+
+        audioSource.playOnAwake = false;
+
+        audioSource.spatialBlend = 1f;
+
+        audioSource.rolloffMode = AudioRolloffMode.Linear;
+
+        audioSource.maxDistance = detectRange;
 
     }
 
@@ -287,6 +317,18 @@ public class EnemyAI : MonoBehaviour
         {
 
             animator.SetTrigger("Shoot");
+
+        }
+
+        // 発射音
+
+        if (shootSound != null)
+
+        {
+
+            audioSource.pitch = Random.Range(0.95f, 1.05f);
+
+            audioSource.PlayOneShot(shootSound, shootVolume);
 
         }
 

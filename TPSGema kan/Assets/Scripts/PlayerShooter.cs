@@ -1,12 +1,12 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
-// Unity‚ÌInputSystem‚ğg—p‚·‚é
+// Unityã®InputSystemã‚’ä½¿ç”¨ã™ã‚‹
 
 using UnityEngine.InputSystem;
 
 /// <summary>
 
-/// ‰æ–Ê’†‰›‚ÉŒü‚©‚Á‚ÄËŒ‚‚µA“I‚â“G‚Éƒ_ƒ[ƒW‚ğ—^‚¦‚éƒXƒNƒŠƒvƒg
+/// ç”»é¢ä¸­å¤®ã«å‘ã‹ã£ã¦å°„æ’ƒã—ã€çš„ã‚„æ•µã«ãƒ€ãƒ¡ãƒ¼ã‚¸ã‚’ä¸ãˆã‚‹ã‚¹ã‚¯ãƒªãƒ—ãƒˆ
 
 /// </summary>
 
@@ -14,63 +14,73 @@ public class PlayerShooter : MonoBehaviour
 
 {
 
-    [Header("ËŒ‚ -- “Í‚­‹——£")]
+    [Header("å°„æ’ƒ -- å±Šãè·é›¢")]
 
     [SerializeField] float shootRange = 50f;
 
-    [Header("ËŒ‚ -- 1”­‚Ìƒ_ƒ[ƒW")]
+    [Header("å°„æ’ƒ -- 1ç™ºã®ãƒ€ãƒ¡ãƒ¼ã‚¸")]
 
     [SerializeField] int damage = 1;
 
-    [Header("ËŒ‚ -- ˜AËŠÔŠui•bj")]
+    [Header("å°„æ’ƒ -- é€£å°„é–“éš”ï¼ˆç§’ï¼‰")]
 
     [SerializeField] float fireInterval = 0.2f;
 
-    [Header("ËŒ‚ -- Æ€•ûŒü‚ÖŒü‚­‘¬‚³i“x/•bj")]
+    [Header("å°„æ’ƒ -- ç…§æº–æ–¹å‘ã¸å‘ãé€Ÿã•ï¼ˆåº¦/ç§’ï¼‰")]
 
     [SerializeField] float aimTurnSpeed = 720f;
 
-    [Header("ƒŠƒRƒCƒ‹ -- 1”­‚²‚Æ‚Éã‚ª‚éŠp“xiÅ¬E“xj")]
+    [Header("ãƒªã‚³ã‚¤ãƒ« -- 1ç™ºã”ã¨ã«ä¸ŠãŒã‚‹è§’åº¦ï¼ˆæœ€å°ãƒ»åº¦ï¼‰")]
 
     [SerializeField] float recoilPitchMin = 0.8f;
 
-    [Header("ƒŠƒRƒCƒ‹ -- 1”­‚²‚Æ‚Éã‚ª‚éŠp“xiÅ‘åE“xj")]
+    [Header("ãƒªã‚³ã‚¤ãƒ« -- 1ç™ºã”ã¨ã«ä¸ŠãŒã‚‹è§’åº¦ï¼ˆæœ€å¤§ãƒ»åº¦ï¼‰")]
 
     [SerializeField] float recoilPitchMax = 1.6f;
 
-    [Header("ƒŠƒRƒCƒ‹ -- ¶‰E‚ÌƒuƒŒ•i“xj")]
+    [Header("ãƒªã‚³ã‚¤ãƒ« -- å·¦å³ã®ãƒ–ãƒ¬å¹…ï¼ˆåº¦ï¼‰")]
 
     [SerializeField] float recoilYawRange = 0.4f;
 
-    [Header("ƒJƒƒ‰i–¢İ’è‚È‚ç Main Cameraj")]
+    [Header("ã‚«ãƒ¡ãƒ©ï¼ˆæœªè¨­å®šãªã‚‰ Main Cameraï¼‰")]
 
     [SerializeField] Camera mainCamera;
 
-    [Header("TPSƒJƒƒ‰i–¢İ’è‚È‚ç Main Camera ‚©‚çæ“¾j")]
+    [Header("TPSã‚«ãƒ¡ãƒ©ï¼ˆæœªè¨­å®šãªã‚‰ Main Camera ã‹ã‚‰å–å¾—ï¼‰")]
 
     [SerializeField] TpsCamera tpsCamera;
 
-    [Header("ƒAƒjƒ[ƒ^[iqƒIƒuƒWƒFƒNƒg‚©‚ç©“®æ“¾‚à‰Âj")]
+    [Header("ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚¿ãƒ¼ï¼ˆå­ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‹ã‚‰è‡ªå‹•å–å¾—ã‚‚å¯ï¼‰")]
 
     [SerializeField] Animator animator;
 
-    [Header("ƒGƒtƒFƒNƒg -- “–‚½‚Á‚½Š‚Éo‚·iProject ‚ÌƒvƒŒƒnƒuj")]
+    [Header("ã‚¨ãƒ•ã‚§ã‚¯ãƒˆ -- å½“ãŸã£ãŸæ‰€ã«å‡ºã™ï¼ˆProject ã®ãƒ—ãƒ¬ãƒãƒ–ï¼‰")]
 
     [SerializeField] GameObject hitEffectPrefab;
 
-    [Header("ƒGƒtƒFƒNƒg -- Á‚¦‚é‚Ü‚Å‚ÌŠÔi•bj")]
+    [Header("ã‚¨ãƒ•ã‚§ã‚¯ãƒˆ -- æ¶ˆãˆã‚‹ã¾ã§ã®æ™‚é–“ï¼ˆç§’ï¼‰")]
 
     [SerializeField] float hitEffectLifeTime = 1f;
 
-    InputAction attackAction; // ËŒ‚“ü—Í
+    [Header("ã‚µã‚¦ãƒ³ãƒ‰ -- ç™ºå°„éŸ³")]
 
-    float nextFireTime; // Ÿ‚ÉŒ‚‚Ä‚é
+    [SerializeField] AudioClip shootSound;
 
-    float aimRemainTime; // Œ‚‚Á‚½‚ ‚ÆA‚µ‚Î‚ç‚­Æ€•ûŒü‚ğŒü‚«‘±‚¯‚éc‚èŠÔ
+    [Header("ã‚µã‚¦ãƒ³ãƒ‰ -- ç™ºå°„éŸ³ã®éŸ³é‡ï¼ˆ0ã€œ1ï¼‰")]
+
+    [SerializeField][Range(0f, 1f)] float shootVolume = 0.7f;
+
+    AudioSource audioSource; // åŠ¹æœéŸ³ã‚’é³´ã‚‰ã™
+
+    InputAction attackAction; // å°„æ’ƒå…¥åŠ›
+
+    float nextFireTime; // æ¬¡ã«æ’ƒã¦ã‚‹æ™‚åˆ»
+
+    float aimRemainTime; // æ’ƒã£ãŸã‚ã¨ã€ã—ã°ã‚‰ãç…§æº–æ–¹å‘ã‚’å‘ãç¶šã‘ã‚‹æ®‹ã‚Šæ™‚é–“
 
     /// <summary>
 
-    /// ËŒ‚ƒ{ƒ^ƒ“‚ğ‰Ÿ‚µ‚Ä‚¢‚éŠÔ‚Í truei‚±‚ÌŠÔƒvƒŒƒCƒ„[‚ÍˆÚ“®‚Å‚«‚È‚¢j
+    /// å°„æ’ƒãƒœã‚¿ãƒ³ã‚’æŠ¼ã—ã¦ã„ã‚‹é–“ã¯ trueï¼ˆã“ã®é–“ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã¯ç§»å‹•ã§ããªã„ï¼‰
 
     /// </summary>
 
@@ -78,7 +88,7 @@ public class PlayerShooter : MonoBehaviour
 
     /// <summary>
 
-    /// ƒIƒuƒWƒFƒNƒg‚ª“Ç‚İ‚Ü‚ê‚½‚Æ‚«AŒÄ‚Î‚ê‚é
+    /// ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆãŒèª­ã¿è¾¼ã¾ã‚ŒãŸã¨ãã€å‘¼ã°ã‚Œã‚‹
 
     /// </summary>
 
@@ -112,11 +122,27 @@ public class PlayerShooter : MonoBehaviour
 
         }
 
+        // åŠ¹æœéŸ³ç”¨ã® AudioSourceï¼ˆç„¡ã‘ã‚Œã°è‡ªå‹•ã§è¿½åŠ ï¼‰
+
+        audioSource = GetComponent<AudioSource>();
+
+        if (audioSource == null)
+
+        {
+
+            audioSource = gameObject.AddComponent<AudioSource>();
+
+        }
+
+        audioSource.playOnAwake = false;
+
+        audioSource.spatialBlend = 0f; // 2Dï¼ˆå¸¸ã«åŒã˜éŸ³é‡ã§èã“ãˆã‚‹ï¼‰
+
     }
 
     /// <summary>
 
-    /// ƒIƒuƒWƒFƒNƒg‚âƒXƒNƒŠƒvƒg‚ª—LŒø‚É‚È‚Á‚½‚Æ‚«AŒÄ‚Î‚ê‚é
+    /// ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‚„ã‚¹ã‚¯ãƒªãƒ—ãƒˆãŒæœ‰åŠ¹ã«ãªã£ãŸã¨ãã€å‘¼ã°ã‚Œã‚‹
 
     /// </summary>
 
@@ -136,7 +162,7 @@ public class PlayerShooter : MonoBehaviour
 
     /// <summary>
 
-    /// ƒIƒuƒWƒFƒNƒg‚âƒXƒNƒŠƒvƒg‚ª–³ŒøEÁ‚¦‚é‚Æ‚«‚ÉŒÄ‚Î‚ê‚é
+    /// ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‚„ã‚¹ã‚¯ãƒªãƒ—ãƒˆãŒç„¡åŠ¹ãƒ»æ¶ˆãˆã‚‹ã¨ãã«å‘¼ã°ã‚Œã‚‹
 
     /// </summary>
 
@@ -156,7 +182,7 @@ public class PlayerShooter : MonoBehaviour
 
     /// <summary>
 
-    /// –ˆƒtƒŒ[ƒ€ŒÄ‚Î‚ê‚é
+    /// æ¯ãƒ•ãƒ¬ãƒ¼ãƒ å‘¼ã°ã‚Œã‚‹
 
     /// </summary>
 
@@ -164,7 +190,7 @@ public class PlayerShooter : MonoBehaviour
 
     {
 
-        // Œ‚‚Á‚½’¼Œã‚ÍAƒJƒƒ‰‚Ì‘O•ûŒü‚Ö‚®‚é‚Á‚ÆŠŠ‚ç‚©‚É‰ñ“]‚³‚¹‚é
+        // æ’ƒã£ãŸç›´å¾Œã¯ã€ã‚«ãƒ¡ãƒ©ã®å‰æ–¹å‘ã¸ãã‚‹ã£ã¨æ»‘ã‚‰ã‹ã«å›è»¢ã•ã›ã‚‹
 
         if (aimRemainTime > 0f)
 
@@ -184,11 +210,11 @@ public class PlayerShooter : MonoBehaviour
 
         }
 
-        // ËŒ‚ƒ{ƒ^ƒ“‚ğ‰Ÿ‚µ‚Ä‚¢‚éŠÔ‚ÍÆ€•ûŒü‚ÖŒü‚«‘±‚¯‚é
+        // å°„æ’ƒãƒœã‚¿ãƒ³ã‚’æŠ¼ã—ã¦ã„ã‚‹é–“ã¯ç…§æº–æ–¹å‘ã¸å‘ãç¶šã‘ã‚‹
 
         aimRemainTime = 0.35f;
 
-        // ˜AËŠÔŠu‚ªŒo‚Á‚Ä‚¢‚È‚¯‚ê‚ÎŒ‚‚½‚È‚¢
+        // é€£å°„é–“éš”ãŒçµŒã£ã¦ã„ãªã‘ã‚Œã°æ’ƒãŸãªã„
 
         if (Time.time < nextFireTime)
 
@@ -206,7 +232,7 @@ public class PlayerShooter : MonoBehaviour
 
     /// <summary>
 
-    /// ƒLƒƒƒ‰ƒNƒ^[‚ğƒJƒƒ‰‚Ì‘O•ûŒüi…•½j‚ÖŠŠ‚ç‚©‚É‰ñ“]‚³‚¹‚é
+    /// ã‚­ãƒ£ãƒ©ã‚¯ã‚¿ãƒ¼ã‚’ã‚«ãƒ¡ãƒ©ã®å‰æ–¹å‘ï¼ˆæ°´å¹³ï¼‰ã¸æ»‘ã‚‰ã‹ã«å›è»¢ã•ã›ã‚‹
 
     /// </summary>
 
@@ -228,7 +254,7 @@ public class PlayerShooter : MonoBehaviour
 
         Quaternion targetRot = Quaternion.LookRotation(lookDir, Vector3.up);
 
-        // RotateTowards ‚Í1•b‚ ‚½‚è aimTurnSpeed “x‚Ì‘¬‚³‚Å‚®‚é‚Á‚Æ‰ñ‚·
+        // RotateTowards ã¯1ç§’ã‚ãŸã‚Š aimTurnSpeed åº¦ã®é€Ÿã•ã§ãã‚‹ã£ã¨å›ã™
 
         transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, aimTurnSpeed * Time.deltaTime);
 
@@ -236,7 +262,7 @@ public class PlayerShooter : MonoBehaviour
 
     /// <summary>
 
-    /// ËŒ‚ƒAƒjƒ‚ğÄ¶‚µARay ‚Å“–‚½‚è”»’è‚ğs‚¤
+    /// å°„æ’ƒã‚¢ãƒ‹ãƒ¡ã‚’å†ç”Ÿã—ã€Ray ã§å½“ãŸã‚Šåˆ¤å®šã‚’è¡Œã†
 
     /// </summary>
 
@@ -244,7 +270,7 @@ public class PlayerShooter : MonoBehaviour
 
     {
 
-        // ËŒ‚ƒAƒjƒ[ƒVƒ‡ƒ“‚ğÄ¶
+        // å°„æ’ƒã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã‚’å†ç”Ÿ
 
         if (animator != null)
 
@@ -254,19 +280,31 @@ public class PlayerShooter : MonoBehaviour
 
         }
 
-        // Viewport ‚Ì (0.5, 0.5) ‚Í‰æ–Ê‚Ì‚Ç^‚ñ’†
+        // ç™ºå°„éŸ³ï¼ˆé€£å°„ã§ã‚‚å˜èª¿ã«ãªã‚‰ãªã„ã‚ˆã†ã€éŸ³ç¨‹ã‚’å°‘ã—ã ã‘å¤‰ãˆã‚‹ï¼‰
 
-        Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-
-        if (Physics.Raycast(ray, out RaycastHit hit, shootRange))
+        if (shootSound != null)
 
         {
 
-            // “–‚½‚Á‚½Š‚ÉƒGƒtƒFƒNƒg‚ğo‚·
+            audioSource.pitch = Random.Range(0.95f, 1.05f);
+
+            audioSource.PlayOneShot(shootSound, shootVolume);
+
+        }
+
+        // Viewport ã® (0.5, 0.5) ã¯ç”»é¢ã®ã©çœŸã‚“ä¸­
+
+        Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+
+        if (Physics.Raycast(ray, out RaycastHit hit, shootRange, ~0, QueryTriggerInteraction.Ignore))
+
+        {
+
+            // å½“ãŸã£ãŸæ‰€ã«ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’å‡ºã™
 
             SpawnHitEffect(hit);
 
-            // “I‚É“–‚½‚Á‚½‚çƒ_ƒ[ƒW
+            // çš„ã«å½“ãŸã£ãŸã‚‰ãƒ€ãƒ¡ãƒ¼ã‚¸
 
             Target target = hit.collider.GetComponentInParent<Target>();
 
@@ -278,7 +316,7 @@ public class PlayerShooter : MonoBehaviour
 
             }
 
-            // “G‚É“–‚½‚Á‚½‚çƒ_ƒ[ƒW
+            // æ•µã«å½“ãŸã£ãŸã‚‰ãƒ€ãƒ¡ãƒ¼ã‚¸
 
             EnemyAI enemy = hit.collider.GetComponentInParent<EnemyAI>();
 
@@ -292,7 +330,7 @@ public class PlayerShooter : MonoBehaviour
 
         }
 
-        // ”­Ë‚Ì‚½‚Ñ‚ÉƒŠƒRƒCƒ‹iƒ‰ƒ“ƒ_ƒ€‚É­‚µ‹“_‚ªã‚ª‚éj
+        // ç™ºå°„ã®ãŸã³ã«ãƒªã‚³ã‚¤ãƒ«ï¼ˆãƒ©ãƒ³ãƒ€ãƒ ã«å°‘ã—è¦–ç‚¹ãŒä¸ŠãŒã‚‹ï¼‰
 
         if (tpsCamera != null)
 
@@ -310,7 +348,7 @@ public class PlayerShooter : MonoBehaviour
 
     /// <summary>
 
-    /// “–‚½‚Á‚½ˆÊ’u‚ÉA“–‚½‚Á‚½–Ê‚ÌŒü‚«‚ÅƒGƒtƒFƒNƒg‚ğo‚·
+    /// å½“ãŸã£ãŸä½ç½®ã«ã€å½“ãŸã£ãŸé¢ã®å‘ãã§ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’å‡ºã™
 
     /// </summary>
 
@@ -326,17 +364,17 @@ public class PlayerShooter : MonoBehaviour
 
         }
 
-        // “–‚½‚Á‚½–Ê‚ÌŒü‚«i–@üj‚ÉƒGƒtƒFƒNƒg‚ğŒü‚¯‚é
+        // å½“ãŸã£ãŸé¢ã®å‘ãï¼ˆæ³•ç·šï¼‰ã«ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’å‘ã‘ã‚‹
 
         Quaternion rotation = Quaternion.LookRotation(hit.normal);
 
-        // –Ê‚É‚ß‚è‚Ü‚È‚¢‚æ‚¤A­‚µ‚¾‚¯è‘O‚Éo‚·
+        // é¢ã«ã‚ã‚Šè¾¼ã¾ãªã„ã‚ˆã†ã€å°‘ã—ã ã‘æ‰‹å‰ã«å‡ºã™
 
         Vector3 position = hit.point + hit.normal * 0.02f;
 
         GameObject effect = Instantiate(hitEffectPrefab, position, rotation);
 
-        // ˆê’èŠÔŒã‚ÉƒGƒtƒFƒNƒg‚ğíœ‚·‚é
+        // ä¸€å®šæ™‚é–“å¾Œã«ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’å‰Šé™¤ã™ã‚‹
 
         Destroy(effect, hitEffectLifeTime);
 

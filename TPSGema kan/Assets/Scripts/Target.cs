@@ -1,14 +1,30 @@
 using UnityEngine;
+using System.Collections;
 
 /// <summary>
-/// 撃たれるとダメージを受け、HPが0になると消える的のスクリプト
+/// 撃たれるとダメージを受け、HPが0になると破壊アニメのあと消える的のスクリプト
 /// </summary>
 public class Target : MonoBehaviour
 {
     [Header("耐久力 -- 何回撃たれたら壊れるか")]
     [SerializeField] int maxHp = 3;
+    [Header("アニメーター")]
+    [SerializeField] Animator animator;
+    [Header("サウンド -- ヒット")]
+    [SerializeField] AudioClip hitSe;
+    [Header("サウンド -- 破壊")]
+    [SerializeField] AudioClip destroySe;
+    [Header("演出 -- 破壊エフェクト（非アクティブで置いた子オブジェクト）")]
+    [SerializeField] GameObject breakEffect;
+    [Header("演出 -- エフェクトを消すまでの時間（秒）")]
+    [SerializeField] float effectLifeTime = 3f;
+    [Header("破壊アニメの長さ（秒）")]
+    [SerializeField] float destroyDelay = 0.6f;
 
     int currentHp; // 現在のHP
+    bool isDestroyed; // 同じ的から二重に通知しないためのフラグ
+    AudioSource audioSource; // SE再生用
+    Collider targetCollider; // 破壊後に当たり判定を消すため
 
     /// <summary>
     /// オブジェクトが読み込まれたとき、呼ばれる
@@ -16,6 +32,17 @@ public class Target : MonoBehaviour
     void Awake()
     {
         currentHp = maxHp;
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+        }
+        if (animator == null)
+        {
+            animator = GetComponentInChildren<Animator>();
+        }
+        // 当たり判定は子の Model に付いているので、子から探す
+        targetCollider = GetComponentInChildren<Collider>();
     }
 
     /// <summary>
@@ -23,12 +50,73 @@ public class Target : MonoBehaviour
     /// </summary>
     public void TakeDamage(int damage)
     {
+        if (isDestroyed)
+        {
+            return;
+        }
+
         currentHp -= damage;
+        // ヒット音を鳴らす
+        if (hitSe != null)
+        {
+            audioSource.PlayOneShot(hitSe);
+        }
+
         if (currentHp <= 0)
         {
-            // HPが0以下になったら的を消す
-            gameObject.SetActive(false);
+            isDestroyed = true;
+            // これ以上撃てないように当たり判定を消す
+            if (targetCollider != null)
+            {
+                targetCollider.enabled = false;
+            }
+            // 破壊アニメを再生
+            if (animator != null)
+            {
+                animator.SetTrigger("Destroy");
+            }
+            // 破壊エフェクトを再生
+            PlayBreakEffect();
+            // 破壊音を鳴らす
+            if (destroySe != null)
+            {
+                audioSource.PlayOneShot(destroySe);
+            }
+            // GameManager に「1体壊した」と伝える
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnTargetDestroyed();
+            }
+            // アニメが終わるまで待ってから消す
+            StartCoroutine(DisableAfterDestroy());
         }
+    }
+
+    /// <summary>
+    /// 非アクティブで置いたエフェクトを、的から切り離して再生する
+    /// </summary>
+    void PlayBreakEffect()
+    {
+        if (breakEffect == null)
+        {
+            return;
+        }
+
+        // 的を消してもエフェクトが残るように、親子関係を外す
+        breakEffect.transform.SetParent(null);
+        // アクティブにすると、エフェクトの再生が始まる
+        breakEffect.SetActive(true);
+        // 一定時間後にエフェクトを削除する
+        Destroy(breakEffect, effectLifeTime);
+    }
+
+    /// <summary>
+    /// 破壊アニメのあと的を消す
+    /// </summary>
+    IEnumerator DisableAfterDestroy()
+    {
+        yield return new WaitForSeconds(destroyDelay);
+        gameObject.SetActive(false);
     }
 }
 
