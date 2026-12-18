@@ -30,6 +30,10 @@ public class PlayerHealth : MonoBehaviour
 
     public event Action<int, int> OnHealthChanged;
 
+    /// <summary>HPが0になって死んだとき呼ばれる</summary>
+
+    public event Action OnDied;
+
     void Awake()
 
     {
@@ -50,7 +54,9 @@ public class PlayerHealth : MonoBehaviour
 
         {
 
-            // とりあえず無効化。後でゲームオーバー処理に差し替え
+            // ゲームオーバー処理は GameManager が受け取る
+
+            OnDied?.Invoke();
 
             gameObject.SetActive(false);
 

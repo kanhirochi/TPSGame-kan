@@ -76,6 +76,12 @@ public class EnemyAI : MonoBehaviour
 
     [SerializeField][Range(0f, 1f)] float shootVolume = 0.8f;
 
+    /// <summary>どの敵でも、倒されたときに呼ばれる（GameManager が受け取る）</summary>
+
+    public static event System.Action<EnemyAI> OnAnyEnemyDied;
+
+    bool isDead; // 二重に倒されないようにする
+
     AudioSource audioSource; // 効果音を鳴らす
 
     NavMeshAgent agent;
@@ -402,11 +408,17 @@ public class EnemyAI : MonoBehaviour
 
     {
 
+        if (isDead) return;
+
         currentHp -= damage;
 
         if (currentHp <= 0)
 
         {
+
+            isDead = true;
+
+            OnAnyEnemyDied?.Invoke(this);
 
             gameObject.SetActive(false);
 

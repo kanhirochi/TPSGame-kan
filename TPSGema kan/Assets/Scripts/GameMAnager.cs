@@ -1,174 +1,313 @@
 using UnityEngine;
+
+using UnityEngine.UI;
+
 using UnityEngine.SceneManagement;
+
 // UnityのInputSystemを使用する
+
 using UnityEngine.InputSystem;
-// Timeline（PlayableDirector）を再生する
-using UnityEngine.Playables;
-// UIのTextを扱う
+
 using TMPro;
-// 時間待ち（コルーチン）を使う
-using System.Collections;
 
 /// <summary>
-/// ターゲット全滅ルール（制限時間内に的をすべて壊す）を管理する
+
+/// ゲームオーバー・ゲームクリア・リトライ・残り敵数の表示を管理する
+
 /// </summary>
+
 public class GameManager : MonoBehaviour
+
 {
-    public static GameManager Instance; // 他スクリプトから呼ぶための入口
 
-    [Header("Rule - Time Limit (sec)")]
-    [SerializeField] float timeLimit = 60f;
-    [Header("UI - Target Text")]
-    [SerializeField] TMP_Text targetText;
-    [Header("UI - Timer Text")]
-    [SerializeField] TMP_Text timerText;
-    [Header("UI - Result Panel")]
-    [SerializeField] GameObject resultPanel;
-    [Header("UI - Result Text")]
-    [SerializeField] TMP_Text resultText;
-    [Header("Result - Delay (sec)")]
-    [SerializeField] float resultDelay = 1.5f;
-    [Header("Boss - Appear Timeline (optional)")]
-    [SerializeField] PlayableDirector bossTimeline;
+    [Header("プレイヤー（未設定なら Player タグから取得）")]
 
-    int remainingTargetCount; // 残っている的の数
-    float remainingTime; // 残り時間
-    bool isFinished; // 勝敗が決まったか
-    bool isBossAppeared; // ボス登場演出を再生したか
+    [SerializeField] PlayerHealth playerHealth;
 
-    /// <summary>
-    /// オブジェクトが読み込まれたとき、呼ばれる
-    /// </summary>
+    [Header("的（Target）も残り数に数える")]
+
+    [SerializeField] bool countTargets = true;
+
+    /// <summary>Target などから GameManager.Instance で呼び出すための参照</summary>
+
+    public static GameManager Instance { get; private set; }
+
+    [Header("UI -- 残り敵数を表示するテキスト")]
+
+    [SerializeField] TMP_Text enemyCountText;
+
+    [Header("UI -- 残り敵数の表示形式（{0} が人数）")]
+
+    [SerializeField] string enemyCountFormat = "ENEMIES: {0}";
+
+    [Header("UI -- ゲームオーバー表示（Image などの親オブジェクト）")]
+
+    [SerializeField] GameObject gameOverPanel;
+
+    [Header("UI -- ゲームクリア表示（Image などの親オブジェクト）")]
+
+    [SerializeField] GameObject gameClearPanel;
+
+    [Header("UI -- リトライボタン（両方のパネルのボタンを登録）")]
+
+    [SerializeField] Button[] retryButtons;
+
+    int remainingEnemies; // 残りの敵の数
+
+    bool isGameEnded; // ゲームオーバーまたはクリアになったか
+
+    bool isRetrying; // リトライ処理の二重実行を防ぐ
+
+    Behaviour[] controlsToDisable; // 終了時に止める操作系スクリプト
+
     void Awake()
+
     {
+
         Instance = this;
+
+        // リトライ後に時間が止まったままにならないよう戻しておく
+
+        Time.timeScale = 1f;
+
     }
 
-    /// <summary>
-    /// 最初のフレームの前に呼ばれる
-    /// </summary>
+    void OnEnable()
+
+    {
+
+        EnemyAI.OnAnyEnemyDied += HandleEnemyDied;
+
+    }
+
+    void OnDisable()
+
+    {
+
+        EnemyAI.OnAnyEnemyDied -= HandleEnemyDied;
+
+    }
+
     void Start()
-    {
-        // シーン上の的の数を数える（非アクティブで待機しているボスも含める）
-        Target[] targets = FindObjectsByType<Target>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        remainingTargetCount = targets.Length;
-        remainingTime = timeLimit;
-        isFinished = false;
 
-        if (resultPanel != null)
+    {
+
+        // プレイヤーを探して、死亡の通知を受け取る
+
+        if (playerHealth == null)
+
         {
-            resultPanel.SetActive(false);
+
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+
+            if (p != null) playerHealth = p.GetComponent<PlayerHealth>();
+
         }
-        UpdateUI();
+
+        if (playerHealth != null)
+
+        {
+
+            playerHealth.OnDied += HandlePlayerDied;
+
+        }
+
+        // シーン内の敵の数を数える
+
+        remainingEnemies = FindObjectsByType<EnemyAI>(FindObjectsSortMode.None).Length;
+
+        if (countTargets)
+
+        {
+
+            remainingEnemies += FindObjectsByType<Target>(FindObjectsSortMode.None).Length;
+
+        }
+
+        UpdateEnemyText();
+
+        // 終了時に止める操作系（プレイヤーが生きている今のうちに取得）
+
+        controlsToDisable = new Behaviour[]
+
+        {
+
+            FindFirstObjectByType<TpsPlayer>(),
+
+            FindFirstObjectByType<PlayerShooter>(),
+
+            FindFirstObjectByType<TpsCamera>()
+
+        };
+
+        // パネルは最初は隠す
+
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+
+        if (gameClearPanel != null) gameClearPanel.SetActive(false);
+
+        // リトライボタンに処理を登録
+
+        foreach (Button b in retryButtons)
+
+        {
+
+            if (b != null) b.onClick.AddListener(Retry);
+
+        }
+
     }
 
-    /// <summary>
-    /// 毎フレーム呼ばれる
-    /// </summary>
+    void OnDestroy()
+
+    {
+
+        if (Instance == this) Instance = null;
+
+        if (playerHealth != null)
+
+        {
+
+            playerHealth.OnDied -= HandlePlayerDied;
+
+        }
+
+    }
+
     void Update()
+
     {
-        if (isFinished)
+
+        // 終了後は Enter キーでもリトライできる
+
+        if (!isGameEnded || Keyboard.current == null) return;
+
+        if (Keyboard.current.enterKey.wasPressedThisFrame ||
+
+            Keyboard.current.numpadEnterKey.wasPressedThisFrame)
+
         {
-            // Rキーで同じシーンをやり直す
-            if (KeyboardReloadPressed())
-            {
-                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-            }
-            return;
+
+            Retry();
+
         }
 
-        // 制限時間を減らす
-        remainingTime -= Time.deltaTime;
-        if (remainingTime <= 0f)
-        {
-            remainingTime = 0f;
-            FinishGame(false);
-        }
-        UpdateUI();
+    }
+
+    void HandleEnemyDied(EnemyAI enemy)
+
+    {
+
+        DecrementRemaining();
+
     }
 
     /// <summary>
-    /// 的が壊れたときに Target から呼ばれる
+
+    /// 的（Target）が壊れたときに Target から呼ばれる
+
     /// </summary>
+
     public void OnTargetDestroyed()
+
     {
-        if (isFinished)
+
+        if (!countTargets) return;
+
+        DecrementRemaining();
+
+    }
+
+    void DecrementRemaining()
+
+    {
+
+        remainingEnemies = Mathf.Max(remainingEnemies - 1, 0);
+
+        UpdateEnemyText();
+
+        if (remainingEnemies <= 0)
+
         {
-            return;
+
+            EndGame(gameClearPanel);
+
         }
 
-        remainingTargetCount--;
-        if (remainingTargetCount < 0)
-        {
-            remainingTargetCount = 0;
-        }
-        UpdateUI();
+    }
 
-        // 残りがボスだけになったら、ボス登場演出を再生
-        if (remainingTargetCount == 1 && bossTimeline != null && !isBossAppeared)
+    void HandlePlayerDied()
+
+    {
+
+        EndGame(gameOverPanel);
+
+    }
+
+    void UpdateEnemyText()
+
+    {
+
+        if (enemyCountText != null)
+
         {
-            isBossAppeared = true;
-            bossTimeline.Play();
+
+            enemyCountText.text = string.Format(enemyCountFormat, remainingEnemies);
+
         }
 
-        // 残りの的が0ならクリア
-        if (remainingTargetCount <= 0)
-        {
-            FinishGame(true);
-        }
     }
 
     /// <summary>
-    /// 勝敗を確定し、少し待ってから結果を表示する
+
+    /// ゲーム終了：パネルを出して、操作と時間を止める
+
     /// </summary>
-    void FinishGame(bool isClear)
+
+    void EndGame(GameObject panel)
+
     {
-        isFinished = true;
-        // 破壊演出が見えるように、結果の表示を遅らせる
-        StartCoroutine(ShowResultAfterDelay(isClear));
+
+        // 先に終わった方だけを有効にする（同時にゼロになった場合の対策）
+
+        if (isGameEnded) return;
+
+        isGameEnded = true;
+
+        if (panel != null) panel.SetActive(true);
+
+        // 操作を止める（TpsCamera が無効になるとカーソルも解放される）
+
+        foreach (Behaviour b in controlsToDisable)
+
+        {
+
+            if (b != null) b.enabled = false;
+
+        }
+
+        Time.timeScale = 0f;
+
     }
 
     /// <summary>
-    /// resultDelay 秒待ってから、結果パネルを表示する
-    /// </summary>
-    IEnumerator ShowResultAfterDelay(bool isClear)
-    {
-        yield return new WaitForSeconds(resultDelay);
 
-        if (resultPanel != null)
-        {
-            resultPanel.SetActive(true);
-        }
-        if (resultText != null)
-        {
-            resultText.text = isClear ? "Clear!\nPress R to Retry" : "Time Up!\nPress R to Retry";
-        }
-        // カーソルを出して結果を見やすくする
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+    /// 今のシーンを読み込み直して最初からやり直す
+
+    /// </summary>
+
+    public void Retry()
+
+    {
+
+        if (isRetrying) return;
+
+        isRetrying = true;
+
+        Time.timeScale = 1f;
+
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
     }
 
-    /// <summary>
-    /// Target 数と Timer の表示を更新する
-    /// </summary>
-    void UpdateUI()
-    {
-        if (targetText != null)
-        {
-            targetText.text = "Target : " + remainingTargetCount;
-        }
-        if (timerText != null)
-        {
-            timerText.text = "Timer:" + Mathf.CeilToInt(remainingTime);
-        }
-    }
-
-    /// <summary>
-    /// Rキーが押されたか調べる（Input System）
-    /// </summary>
-    bool KeyboardReloadPressed()
-    {
-        return Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame;
-    }
 }
-
