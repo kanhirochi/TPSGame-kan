@@ -26,6 +26,10 @@ public class EnemyAI : MonoBehaviour
 
     [SerializeField] float attackRange = 10f;
 
+    [Header("追跡 -- この距離で止まる（攻撃距離より短めに）")]
+
+    [SerializeField] float chaseStopDistance = 8f;
+
     [Header("攻撃 -- 1発のダメージ")]
 
     [SerializeField] int damage = 1;
@@ -78,6 +82,10 @@ public class EnemyAI : MonoBehaviour
 
         currentHp = maxHp;
 
+        // 追跡時にプレイヤーへ密着しすぎないようにする
+
+        agent.stoppingDistance = chaseStopDistance;
+
         if (player == null)
 
         {
@@ -106,15 +114,19 @@ public class EnemyAI : MonoBehaviour
 
         float dist = Vector3.Distance(transform.position, player.position);
 
-        bool canSee = dist <= detectRange && HasLineOfSight();
+        bool inDetect = dist <= detectRange;
 
-        if (canSee && dist <= attackRange)
+        bool inAttack = dist <= attackRange;
+
+        if (inAttack && HasLineOfSight())
 
         {
 
-            // 射程内：止まって向きを合わせて撃つ
+            // 射程内かつ見えている：止まって向きを合わせて撃つ
 
             agent.isStopped = true;
+
+            agent.ResetPath();
 
             AimAtPlayer();
 
@@ -130,7 +142,7 @@ public class EnemyAI : MonoBehaviour
 
         }
 
-        else if (dist <= detectRange)
+        else if (inDetect)
 
         {
 
@@ -168,6 +180,50 @@ public class EnemyAI : MonoBehaviour
 
     /// <summary>
 
+    /// 自分自身のコライダーを無視して、最も近い当たりを返す Raycast
+
+    /// </summary>
+
+    bool RaycastIgnoreSelf(Vector3 origin, Vector3 dir, float maxDistance, out RaycastHit result)
+
+    {
+
+        RaycastHit[] hits = Physics.RaycastAll(origin, dir, maxDistance, obstacleMask, QueryTriggerInteraction.Ignore);
+
+        bool found = false;
+
+        float nearest = float.MaxValue;
+
+        result = default;
+
+        foreach (RaycastHit h in hits)
+
+        {
+
+            // 自分自身（子オブジェクト含む）は無視
+
+            if (h.transform == transform || h.transform.IsChildOf(transform)) continue;
+
+            if (h.distance < nearest)
+
+            {
+
+                nearest = h.distance;
+
+                result = h;
+
+                found = true;
+
+            }
+
+        }
+
+        return found;
+
+    }
+
+    /// <summary>
+
     /// 壁などで遮られていないか確認
 
     /// </summary>
@@ -182,7 +238,7 @@ public class EnemyAI : MonoBehaviour
 
         Vector3 dir = target - origin;
 
-        if (Physics.Raycast(origin, dir.normalized, out RaycastHit hit, dir.magnitude, obstacleMask))
+        if (RaycastIgnoreSelf(origin, dir.normalized, dir.magnitude, out RaycastHit hit))
 
         {
 
@@ -252,7 +308,7 @@ public class EnemyAI : MonoBehaviour
 
         Vector3 dir = (target - origin).normalized;
 
-        if (Physics.Raycast(origin, dir, out RaycastHit hit, attackRange * 1.5f, obstacleMask))
+        if (RaycastIgnoreSelf(origin, dir, attackRange * 1.5f, out RaycastHit hit))
 
         {
 

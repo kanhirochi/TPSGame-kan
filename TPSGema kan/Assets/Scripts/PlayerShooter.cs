@@ -30,9 +30,25 @@ public class PlayerShooter : MonoBehaviour
 
     [SerializeField] float aimTurnSpeed = 720f;
 
+    [Header("リコイル -- 1発ごとに上がる角度（最小・度）")]
+
+    [SerializeField] float recoilPitchMin = 0.8f;
+
+    [Header("リコイル -- 1発ごとに上がる角度（最大・度）")]
+
+    [SerializeField] float recoilPitchMax = 1.6f;
+
+    [Header("リコイル -- 左右のブレ幅（度）")]
+
+    [SerializeField] float recoilYawRange = 0.4f;
+
     [Header("カメラ（未設定なら Main Camera）")]
 
     [SerializeField] Camera mainCamera;
+
+    [Header("TPSカメラ（未設定なら Main Camera から取得）")]
+
+    [SerializeField] TpsCamera tpsCamera;
 
     [Header("アニメーター（子オブジェクトから自動取得も可）")]
 
@@ -54,6 +70,14 @@ public class PlayerShooter : MonoBehaviour
 
     /// <summary>
 
+    /// 射撃ボタンを押している間は true（この間プレイヤーは移動できない）
+
+    /// </summary>
+
+    public bool IsShooting => attackAction != null && attackAction.IsPressed();
+
+    /// <summary>
+
     /// オブジェクトが読み込まれたとき、呼ばれる
 
     /// </summary>
@@ -69,6 +93,14 @@ public class PlayerShooter : MonoBehaviour
         {
 
             mainCamera = Camera.main;
+
+        }
+
+        if (tpsCamera == null && mainCamera != null)
+
+        {
+
+            tpsCamera = mainCamera.GetComponent<TpsCamera>();
 
         }
 
@@ -144,7 +176,7 @@ public class PlayerShooter : MonoBehaviour
 
         }
 
-        if (attackAction == null || !attackAction.IsPressed())
+        if (!IsShooting)
 
         {
 
@@ -257,6 +289,20 @@ public class PlayerShooter : MonoBehaviour
                 enemy.TakeDamage(damage);
 
             }
+
+        }
+
+        // 発射のたびにリコイル（ランダムに少し視点が上がる）
+
+        if (tpsCamera != null)
+
+        {
+
+            float pitchUp = Random.Range(recoilPitchMin, recoilPitchMax);
+
+            float yawShake = Random.Range(-recoilYawRange, recoilYawRange);
+
+            tpsCamera.AddRecoil(pitchUp, yawShake);
 
         }
 
