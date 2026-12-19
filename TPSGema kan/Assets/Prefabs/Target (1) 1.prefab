@@ -133,6 +133,9 @@ MonoBehaviour:
   breakEffect: {fileID: 0}
   effectLifeTime: 3
   destroyDelay: 0.6
+  dropPrefab: {fileID: 6029031152464780420, guid: 9a3529654319262498246c81e2112754, type: 3}
+  dropChance: 0.5
+  dropHeight: 0
 --- !u!95 &5479699256936767084
 Animator:
   serializedVersion: 7

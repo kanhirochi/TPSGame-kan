@@ -142,6 +142,20 @@ public class HealthPickup : MonoBehaviour
 
     /// <summary>
 
+    /// 復活なしにする（的からドロップしたアイテム用）
+
+    /// </summary>
+
+    public void DisableRespawn()
+
+    {
+
+        respawn = false;
+
+    }
+
+    /// <summary>
+
     /// 一定時間アイテムを隠して、復活させる
 
     /// </summary>
@@ -193,5 +207,4 @@ public class HealthPickup : MonoBehaviour
         Destroy(effect, pickupEffectLifeTime);
 
     }
-
 }

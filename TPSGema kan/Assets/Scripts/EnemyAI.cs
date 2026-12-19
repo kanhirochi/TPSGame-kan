@@ -76,6 +76,18 @@ public class EnemyAI : MonoBehaviour
 
     [SerializeField][Range(0f, 1f)] float shootVolume = 0.8f;
 
+    [Header("サウンド -- 足音")]
+
+    [SerializeField] AudioClip footstepSe;
+
+    [Header("サウンド -- 足音の音量（0〜1）")]
+
+    [SerializeField][Range(0f, 1f)] float footstepVolume = 0.5f;
+
+    [Header("サウンド -- 足音が聞こえる距離")]
+
+    [SerializeField] float footstepMaxDistance = 15f;
+
     /// <summary>どの敵でも、倒されたときに呼ばれる（GameManager が受け取る）</summary>
 
     public static event System.Action<EnemyAI> OnAnyEnemyDied;
@@ -83,6 +95,8 @@ public class EnemyAI : MonoBehaviour
     bool isDead; // 二重に倒されないようにする
 
     AudioSource audioSource; // 効果音を鳴らす
+
+    AudioSource footstepSource; // 足音専用（止めても発射音に影響しない）
 
     NavMeshAgent agent;
 
@@ -139,6 +153,26 @@ public class EnemyAI : MonoBehaviour
         audioSource.rolloffMode = AudioRolloffMode.Linear;
 
         audioSource.maxDistance = detectRange;
+
+        // 足音専用の AudioSource を子オブジェクトとして作る（3D・ループ再生）
+
+        GameObject footstepObj = new GameObject("FootstepAudio");
+
+        footstepObj.transform.SetParent(transform, false);
+
+        footstepSource = footstepObj.AddComponent<AudioSource>();
+
+        footstepSource.clip = footstepSe;
+
+        footstepSource.loop = true;
+
+        footstepSource.playOnAwake = false;
+
+        footstepSource.spatialBlend = 1f;
+
+        footstepSource.rolloffMode = AudioRolloffMode.Linear;
+
+        footstepSource.maxDistance = footstepMaxDistance;
 
     }
 
@@ -209,6 +243,32 @@ public class EnemyAI : MonoBehaviour
             float speed = agent.velocity.magnitude / agent.speed;
 
             animator.SetFloat("Speed", speed, 0.1f, Time.deltaTime);
+
+        }
+
+        // 足音：実際に動いている間だけループ再生し、止まったら即停止する
+
+        bool isMoving = agent.velocity.magnitude > 0.1f && footstepSe != null;
+
+        footstepSource.volume = footstepVolume;
+
+        if (isMoving && !footstepSource.isPlaying)
+
+        {
+
+            // 全員の足音が同じタイミングで揃わないよう、再生位置をずらす
+
+            footstepSource.time = Random.Range(0f, footstepSe.length * 0.9f);
+
+            footstepSource.Play();
+
+        }
+
+        else if (!isMoving && footstepSource.isPlaying)
+
+        {
+
+            footstepSource.Stop();
 
         }
 

@@ -142,11 +142,11 @@ MonoBehaviour:
   healAmount: 6
   ignoreWhenFull: 0
   respawn: 1
-  respawnTime: 10
+  respawnTime: 1000
   rotateSpeed: 0
   bobHeight: 0.15
   bobSpeed: 2
   pickupEffectPrefab: {fileID: 0}
   pickupEffectLifeTime: 1.5
   pickupSound: {fileID: 8300000, guid: c64c1de08af86474bb9fec5c0ecc2241, type: 3}
-  pickupVolume: 0.8
+  pickupVolume: 1

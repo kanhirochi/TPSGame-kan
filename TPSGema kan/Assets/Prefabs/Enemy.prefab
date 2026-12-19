@@ -108,6 +108,9 @@ MonoBehaviour:
   hitEffectLifeTime: 1
   shootSound: {fileID: 8300000, guid: 68be019a3382e0e469e4511f85816d0c, type: 3}
   shootVolume: 0.8
+  footstepSe: {fileID: 8300000, guid: 87805b0137d6aab40908fb596756f919, type: 3}
+  footstepVolume: 0.4
+  footstepMaxDistance: 15
 --- !u!1001 &2007384492312428999
 PrefabInstance:
   m_ObjectHideFlags: 0

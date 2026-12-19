@@ -1,122 +1,285 @@
-using UnityEngine;
+ï»¿using UnityEngine;
+
 using System.Collections;
 
 /// <summary>
-/// Œ‚‚½‚ê‚é‚Æƒ_ƒ[ƒW‚ğó‚¯AHP‚ª0‚É‚È‚é‚Æ”j‰óƒAƒjƒ‚Ì‚ ‚ÆÁ‚¦‚é“I‚ÌƒXƒNƒŠƒvƒg
+
+/// æ’ƒãŸã‚Œã‚‹ã¨ãƒ€ãƒ¡ãƒ¼ã‚¸ã‚’å—ã‘ã€HPãŒ0ã«ãªã‚‹ã¨ç ´å£Šã‚¢ãƒ‹ãƒ¡ã®ã‚ã¨æ¶ˆãˆã‚‹çš„ã®ã‚¹ã‚¯ãƒªãƒ—ãƒˆ
+
+/// æ¶ˆãˆã‚‹ã¨ãã«ä¸€å®šç¢ºç‡ã§å›å¾©ã‚¢ã‚¤ãƒ†ãƒ ãªã©ã‚’è½ã¨ã™
+
 /// </summary>
+
 public class Target : MonoBehaviour
+
 {
-    [Header("‘Ï‹v—Í -- ‰½‰ñŒ‚‚½‚ê‚½‚ç‰ó‚ê‚é‚©")]
+
+    [Header("è€ä¹…åŠ› -- ä½•å›æ’ƒãŸã‚ŒãŸã‚‰å£Šã‚Œã‚‹ã‹")]
+
     [SerializeField] int maxHp = 3;
-    [Header("ƒAƒjƒ[ƒ^[")]
+
+    [Header("ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚¿ãƒ¼")]
+
     [SerializeField] Animator animator;
-    [Header("ƒTƒEƒ“ƒh -- ƒqƒbƒg")]
+
+    [Header("ã‚µã‚¦ãƒ³ãƒ‰ -- ãƒ’ãƒƒãƒˆ")]
+
     [SerializeField] AudioClip hitSe;
-    [Header("ƒTƒEƒ“ƒh -- ”j‰ó")]
+
+    [Header("ã‚µã‚¦ãƒ³ãƒ‰ -- ç ´å£Š")]
+
     [SerializeField] AudioClip destroySe;
-    [Header("‰‰o -- ”j‰óƒGƒtƒFƒNƒgi”ñƒAƒNƒeƒBƒu‚Å’u‚¢‚½qƒIƒuƒWƒFƒNƒgj")]
+
+    [Header("æ¼”å‡º -- ç ´å£Šã‚¨ãƒ•ã‚§ã‚¯ãƒˆï¼ˆéã‚¢ã‚¯ãƒ†ã‚£ãƒ–ã§ç½®ã„ãŸå­ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆï¼‰")]
+
     [SerializeField] GameObject breakEffect;
-    [Header("‰‰o -- ƒGƒtƒFƒNƒg‚ğÁ‚·‚Ü‚Å‚ÌŠÔi•bj")]
+
+    [Header("æ¼”å‡º -- ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’æ¶ˆã™ã¾ã§ã®æ™‚é–“ï¼ˆç§’ï¼‰")]
+
     [SerializeField] float effectLifeTime = 3f;
-    [Header("”j‰óƒAƒjƒ‚Ì’·‚³i•bj")]
+
+    [Header("ç ´å£Šã‚¢ãƒ‹ãƒ¡ã®é•·ã•ï¼ˆç§’ï¼‰")]
+
     [SerializeField] float destroyDelay = 0.6f;
 
-    int currentHp; // Œ»İ‚ÌHP
-    bool isDestroyed; // “¯‚¶“I‚©‚ç“ñd‚É’Ê’m‚µ‚È‚¢‚½‚ß‚Ìƒtƒ‰ƒO
-    AudioSource audioSource; // SEÄ¶—p
-    Collider targetCollider; // ”j‰óŒã‚É“–‚½‚è”»’è‚ğÁ‚·‚½‚ß
+    [Header("ãƒ‰ãƒ­ãƒƒãƒ— -- è½ã¨ã™ã‚¢ã‚¤ãƒ†ãƒ ã®ãƒ—ãƒ¬ãƒãƒ–ï¼ˆå›å¾©ã‚¢ã‚¤ãƒ†ãƒ ï¼‰")]
+
+    [SerializeField] GameObject dropPrefab;
+
+    [Header("ãƒ‰ãƒ­ãƒƒãƒ— -- è½ã¨ã™ç¢ºç‡ï¼ˆ0ã€œ1ï¼‰")]
+
+    [SerializeField][Range(0f, 1f)] float dropChance = 0.3f;
+
+    [Header("ãƒ‰ãƒ­ãƒƒãƒ— -- å‡ºã™é«˜ã•ï¼ˆçš„ã®è¶³å…ƒã‹ã‚‰ã®é«˜ã•ï¼‰")]
+
+    [SerializeField] float dropHeight = 0.5f;
+
+    int currentHp; // ç¾åœ¨ã®HP
+
+    bool isDestroyed; // åŒã˜çš„ã‹ã‚‰äºŒé‡ã«é€šçŸ¥ã—ãªã„ãŸã‚ã®ãƒ•ãƒ©ã‚°
+
+    AudioSource audioSource; // SEå†ç”Ÿç”¨
+
+    Collider targetCollider; // ç ´å£Šå¾Œã«å½“ãŸã‚Šåˆ¤å®šã‚’æ¶ˆã™ãŸã‚
 
     /// <summary>
-    /// ƒIƒuƒWƒFƒNƒg‚ª“Ç‚İ‚Ü‚ê‚½‚Æ‚«AŒÄ‚Î‚ê‚é
+
+    /// ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆãŒèª­ã¿è¾¼ã¾ã‚ŒãŸã¨ãã€å‘¼ã°ã‚Œã‚‹
+
     /// </summary>
+
     void Awake()
+
     {
+
         currentHp = maxHp;
+
         audioSource = GetComponent<AudioSource>();
+
         if (audioSource == null)
+
         {
+
             audioSource = gameObject.AddComponent<AudioSource>();
+
         }
+
         if (animator == null)
+
         {
+
             animator = GetComponentInChildren<Animator>();
+
         }
-        // “–‚½‚è”»’è‚Íq‚Ì Model ‚É•t‚¢‚Ä‚¢‚é‚Ì‚ÅAq‚©‚ç’T‚·
+
+        // å½“ãŸã‚Šåˆ¤å®šã¯å­ã® Model ã«ä»˜ã„ã¦ã„ã‚‹ã®ã§ã€å­ã‹ã‚‰æ¢ã™
+
         targetCollider = GetComponentInChildren<Collider>();
+
     }
 
     /// <summary>
-    /// ’e‚ª“–‚½‚Á‚½‚Æ‚«‚ÉŒÄ‚Î‚ê‚é
+
+    /// å¼¾ãŒå½“ãŸã£ãŸã¨ãã«å‘¼ã°ã‚Œã‚‹
+
     /// </summary>
+
     public void TakeDamage(int damage)
+
     {
+
         if (isDestroyed)
+
         {
+
             return;
+
         }
 
         currentHp -= damage;
-        // ƒqƒbƒg‰¹‚ğ–Â‚ç‚·
+
+        // ãƒ’ãƒƒãƒˆéŸ³ã‚’é³´ã‚‰ã™
+
         if (hitSe != null)
+
         {
+
             audioSource.PlayOneShot(hitSe);
+
         }
 
         if (currentHp <= 0)
+
         {
+
             isDestroyed = true;
-            // ‚±‚êˆÈãŒ‚‚Ä‚È‚¢‚æ‚¤‚É“–‚½‚è”»’è‚ğÁ‚·
+
+            // ã“ã‚Œä»¥ä¸Šæ’ƒã¦ãªã„ã‚ˆã†ã«å½“ãŸã‚Šåˆ¤å®šã‚’æ¶ˆã™
+
             if (targetCollider != null)
+
             {
+
                 targetCollider.enabled = false;
+
             }
-            // ”j‰óƒAƒjƒ‚ğÄ¶
+
+            // ç ´å£Šã‚¢ãƒ‹ãƒ¡ã‚’å†ç”Ÿ
+
             if (animator != null)
+
             {
+
                 animator.SetTrigger("Destroy");
+
             }
-            // ”j‰óƒGƒtƒFƒNƒg‚ğÄ¶
+
+            // ç ´å£Šã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’å†ç”Ÿ
+
             PlayBreakEffect();
-            // ”j‰ó‰¹‚ğ–Â‚ç‚·
+
+            // ç ´å£ŠéŸ³ã‚’é³´ã‚‰ã™
+
             if (destroySe != null)
+
             {
+
                 audioSource.PlayOneShot(destroySe);
+
             }
-            // GameManager ‚Éu1‘Ì‰ó‚µ‚½v‚Æ“`‚¦‚é
+
+            // GameManager ã«ã€Œ1ä½“å£Šã—ãŸã€ã¨ä¼ãˆã‚‹
+
             if (GameManager.Instance != null)
+
             {
+
                 GameManager.Instance.OnTargetDestroyed();
+
             }
-            // ƒAƒjƒ‚ªI‚í‚é‚Ü‚Å‘Ò‚Á‚Ä‚©‚çÁ‚·
+
+            // ã‚¢ãƒ‹ãƒ¡ãŒçµ‚ã‚ã‚‹ã¾ã§å¾…ã£ã¦ã‹ã‚‰ã€ã‚¢ã‚¤ãƒ†ãƒ ã‚’è½ã¨ã—ã¦æ¶ˆã™
+
             StartCoroutine(DisableAfterDestroy());
+
         }
+
     }
 
     /// <summary>
-    /// ”ñƒAƒNƒeƒBƒu‚Å’u‚¢‚½ƒGƒtƒFƒNƒg‚ğA“I‚©‚çØ‚è—£‚µ‚ÄÄ¶‚·‚é
+
+    /// éã‚¢ã‚¯ãƒ†ã‚£ãƒ–ã§ç½®ã„ãŸã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’ã€çš„ã‹ã‚‰åˆ‡ã‚Šé›¢ã—ã¦å†ç”Ÿã™ã‚‹
+
     /// </summary>
+
     void PlayBreakEffect()
+
     {
+
         if (breakEffect == null)
+
         {
+
             return;
+
         }
 
-        // “I‚ğÁ‚µ‚Ä‚àƒGƒtƒFƒNƒg‚ªc‚é‚æ‚¤‚ÉAeqŠÖŒW‚ğŠO‚·
+        // çš„ã‚’æ¶ˆã—ã¦ã‚‚ã‚¨ãƒ•ã‚§ã‚¯ãƒˆãŒæ®‹ã‚‹ã‚ˆã†ã«ã€è¦ªå­é–¢ä¿‚ã‚’å¤–ã™
+
         breakEffect.transform.SetParent(null);
-        // ƒAƒNƒeƒBƒu‚É‚·‚é‚ÆAƒGƒtƒFƒNƒg‚ÌÄ¶‚ªn‚Ü‚é
+
+        // ã‚¢ã‚¯ãƒ†ã‚£ãƒ–ã«ã™ã‚‹ã¨ã€ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã®å†ç”ŸãŒå§‹ã¾ã‚‹
+
         breakEffect.SetActive(true);
-        // ˆê’èŠÔŒã‚ÉƒGƒtƒFƒNƒg‚ğíœ‚·‚é
+
+        // ä¸€å®šæ™‚é–“å¾Œã«ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’å‰Šé™¤ã™ã‚‹
+
         Destroy(breakEffect, effectLifeTime);
+
     }
 
     /// <summary>
-    /// ”j‰óƒAƒjƒ‚Ì‚ ‚Æ“I‚ğÁ‚·
-    /// </summary>
-    IEnumerator DisableAfterDestroy()
-    {
-        yield return new WaitForSeconds(destroyDelay);
-        gameObject.SetActive(false);
-    }
-}
 
+    /// ä¸€å®šç¢ºç‡ã§å›å¾©ã‚¢ã‚¤ãƒ†ãƒ ãªã©ã‚’è½ã¨ã™
+
+    /// </summary>
+
+    void TryDropItem()
+
+    {
+
+        if (dropPrefab == null)
+
+        {
+
+            return;
+
+        }
+
+        // 0ã€œ1 ã®ä¹±æ•°ãŒç¢ºç‡ä»¥ä¸‹ãªã‚‰å½“ãŸã‚Š
+
+        if (Random.value > dropChance)
+
+        {
+
+            return;
+
+        }
+
+        Vector3 position = transform.position + Vector3.up * dropHeight;
+
+        GameObject item = Instantiate(dropPrefab, position, Quaternion.identity);
+
+        // ãƒ‰ãƒ­ãƒƒãƒ—ã—ãŸã‚¢ã‚¤ãƒ†ãƒ ã¯ã€å–ã£ãŸã‚‰æ¶ˆãˆã‚‹ï¼ˆå¾©æ´»ã—ãªã„ï¼‰ã‚ˆã†ã«ã™ã‚‹
+
+        HealthPickup pickup = item.GetComponent<HealthPickup>();
+
+        if (pickup != null)
+
+        {
+
+            pickup.DisableRespawn();
+
+        }
+
+    }
+
+    /// <summary>
+
+    /// ç ´å£Šã‚¢ãƒ‹ãƒ¡ã®ã‚ã¨ã‚¢ã‚¤ãƒ†ãƒ ã‚’è½ã¨ã—ã¦ã€çš„ã‚’æ¶ˆã™
+
+    /// </summary>
+
+    IEnumerator DisableAfterDestroy()
+
+    {
+
+        yield return new WaitForSeconds(destroyDelay);
+
+        TryDropItem();
+
+        gameObject.SetActive(false);
+
+    }
+
+}

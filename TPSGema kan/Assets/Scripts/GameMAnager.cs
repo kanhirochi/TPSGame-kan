@@ -1,3 +1,5 @@
+using System.Collections;
+
 using UnityEngine;
 
 using UnityEngine.UI;
@@ -24,10 +26,6 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] PlayerHealth playerHealth;
 
-    [Header("的（Target）も残り数に数える")]
-
-    [SerializeField] bool countTargets = true;
-
     /// <summary>Target などから GameManager.Instance で呼び出すための参照</summary>
 
     public static GameManager Instance { get; private set; }
@@ -52,6 +50,28 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] Button[] retryButtons;
 
+    [Header("サウンド -- 止めたいBGMの AudioSource")]
+
+    [SerializeField] AudioSource bgmSource;
+
+    [Header("サウンド -- ゲームオーバー時の効果音")]
+
+    [SerializeField] AudioClip gameOverSe;
+
+    [Header("サウンド -- ゲームクリア時の効果音")]
+
+    [SerializeField] AudioClip gameClearSe;
+
+    [Header("サウンド -- 効果音の音量（0〜1）")]
+
+    [SerializeField][Range(0f, 1f)] float endSeVolume = 0.8f;
+
+    AudioSource seSource; // 終了時の効果音用
+
+    [Header("終了後、時間を止めるまでの猶予（秒）")]
+
+    [SerializeField] float stopTimeDelay = 2f;
+
     int remainingEnemies; // 残りの敵の数
 
     bool isGameEnded; // ゲームオーバーまたはクリアになったか
@@ -65,6 +85,14 @@ public class GameManager : MonoBehaviour
     {
 
         Instance = this;
+
+        // 終了時の効果音用（2D）。BGM とは別の AudioSource を使う
+
+        seSource = gameObject.AddComponent<AudioSource>();
+
+        seSource.playOnAwake = false;
+
+        seSource.spatialBlend = 0f;
 
         // リトライ後に時間が止まったままにならないよう戻しておく
 
@@ -115,14 +143,6 @@ public class GameManager : MonoBehaviour
         // シーン内の敵の数を数える
 
         remainingEnemies = FindObjectsByType<EnemyAI>(FindObjectsSortMode.None).Length;
-
-        if (countTargets)
-
-        {
-
-            remainingEnemies += FindObjectsByType<Target>(FindObjectsSortMode.None).Length;
-
-        }
 
         UpdateEnemyText();
 
@@ -204,17 +224,15 @@ public class GameManager : MonoBehaviour
 
     /// <summary>
 
-    /// 的（Target）が壊れたときに Target から呼ばれる
+    /// 的（Target）が壊れたときに Target から呼ばれる。
+
+    /// 敵の数には含めないので何もしない（Target.cs がエラーにならないよう残している）
 
     /// </summary>
 
     public void OnTargetDestroyed()
 
     {
-
-        if (!countTargets) return;
-
-        DecrementRemaining();
 
     }
 
@@ -230,7 +248,7 @@ public class GameManager : MonoBehaviour
 
         {
 
-            EndGame(gameClearPanel);
+            EndGame(gameClearPanel, gameClearSe);
 
         }
 
@@ -240,7 +258,7 @@ public class GameManager : MonoBehaviour
 
     {
 
-        EndGame(gameOverPanel);
+        EndGame(gameOverPanel, gameOverSe);
 
     }
 
@@ -264,7 +282,7 @@ public class GameManager : MonoBehaviour
 
     /// </summary>
 
-    void EndGame(GameObject panel)
+    void EndGame(GameObject panel, AudioClip endSe)
 
     {
 
@@ -276,6 +294,24 @@ public class GameManager : MonoBehaviour
 
         if (panel != null) panel.SetActive(true);
 
+        // BGM を止めて、終了用の効果音を鳴らす
+
+        if (bgmSource != null)
+
+        {
+
+            bgmSource.Stop();
+
+        }
+
+        if (endSe != null)
+
+        {
+
+            seSource.PlayOneShot(endSe, endSeVolume);
+
+        }
+
         // 操作を止める（TpsCamera が無効になるとカーソルも解放される）
 
         foreach (Behaviour b in controlsToDisable)
@@ -285,6 +321,28 @@ public class GameManager : MonoBehaviour
             if (b != null) b.enabled = false;
 
         }
+
+        // 猶予のあとに時間を止める（その間は死亡・破壊の演出が動き続ける）
+
+        StartCoroutine(StopTimeAfterDelay());
+
+    }
+
+    /// <summary>
+
+    /// 少し待ってから時間を止める
+
+    /// </summary>
+
+    IEnumerator StopTimeAfterDelay()
+
+    {
+
+        yield return new WaitForSecondsRealtime(stopTimeDelay);
+
+        // 待っている間にリトライされていたら止めない
+
+        if (isRetrying) yield break;
 
         Time.timeScale = 0f;
 
